@@ -18,6 +18,7 @@ folder works out that amount for **Boca** and **Davie** and writes it into the A
 |---|---|---|
 | `com.tunerite.parts-accrual-snapshot` | every night 23:50, acts only on the last day of the month | Saves every open RO of both shops (`snapshots/YYYY-MM/`), checks the Tekmetric sign-in, posts to #parts-accrual (asks Julio to sign in if it expired) |
 | `com.tunerite.parts-accrual-monthly` | every hour 8:00-18:00, acts only on the 5th-10th | Runs `accrual.py` for each shop not done yet for last month, writes the new tab, posts the report and questions to #parts-accrual. Retries hourly if something blocks it (Slack alerts at most once a day) |
+| `com.tunerite.parts-accrual-answers` | every 15 minutes | While a report has open questions: reads Julio's/Franyeska's replies in #parts-accrual (`1. yes`, `2. no, November`), applies the yes answers to the tab, replies in the thread with what changed and the new total, asks again on unclear answers, and when nothing is left open marks the chart final and posts the monday hand-off |
 | `com.tunerite.parts-accrual-keepalive` | every 6 hours | Opens Tekmetric in the background to keep the saved sign-in in use; logs the result to `logs/session.log`; tells Julio in Slack the first time it finds the sign-in expired |
 
 Job files: `launchd/`, installed in `~/Library/LaunchAgents/`. Logs: `logs/`. Reports: `runs/YYYY-MM-<shop>.json` (a report there means that shop is done for that month).
@@ -57,7 +58,7 @@ Balance formulas are rewritten for the whole table each time.
 - **Sublets:** from the API sync (vendor, cost, approval date), dated by the month-end snapshots.
   - Tekmetric's login has a captcha, so a person signs in by hand: run `.venv/bin/python tekmetric_web.py signin` on the Mac mini and sign in in the Chrome window that opens. The session is kept in `~/.config/tunerite-accrual/chrome-profile/`. No password is stored.
 - **Sheets:** written as the `recon-drive@tunerite-hq.iam.gserviceaccount.com` robot. It's an Editor on both AJE files and reuses the Parts Recon key `~/.config/tunerite-recon/google-sa.json` (Julio OK'd, 2026-10-10).
-- **Slack:** incoming webhook for #parts-accrual in `~/.config/tunerite-accrual/slack-webhook`.
+- **Slack:** the "Tune Rite Server" bot (token in `~/.config/tunerite-accrual/slack-bot-token`; scopes groups:history, chat:write, users:read; member of #parts-accrual) posts the reports and reads the replies. The incoming webhook (`slack-webhook`) is the fallback.
 - **monday.com:** Julio's personal API token (account tuneriteauto) in `~/.config/tunerite-accrual/monday-token`.
 
 ## Running it by hand

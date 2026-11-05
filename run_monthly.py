@@ -44,7 +44,8 @@ def report_text(r):
         for i, x in enumerate(r["questions"], 1):
             part = f" {x['part']} · {x['vendor']} · inv {x.get('invoice') or '-'} · ordered {x['ordered']} · {fmt_money(x['amount'])}" if "part" in x else ""
             lines.append(f"{i}. RO {x['ro']} {str(x['desc']).strip()}:" + (f"{part}." if part else "") + f" {x['ask']}")
-        lines.append("Reply in this thread. Julio applies the answers with Claude in the Parts Accrual Process folder.")
+        lines.append("Reply in this thread, one line per question: `1. yes` / `2. no, November`. "
+                     "I'll apply the answers within 15 minutes and reply here with the new total.")
     else:
         lines.append("No questions this month.")
     if r.get("monday"):
@@ -88,7 +89,8 @@ def main(force=False):
                 except Exception as e:
                     result["monday_error"] = f"{type(e).__name__}: {e}"
             accrual.save(result)
-            slack(report_text(result))
+            result["slack_ts"] = slack(report_text(result))   # the reader matches replies to this message
+            accrual.save(result)
         except NotSignedIn:
             if once_today("signin"):
                 slack(f"<@{SLACK_JULIO}> The Parts AJE run for {month} is waiting on Tekmetric: its sign-in expired. "

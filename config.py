@@ -11,6 +11,8 @@ SYNC_DIR = Path.home() / "tekmetric-api-integration"
 SYNC_DB = SYNC_DIR / "data/tekmetric.sqlite"
 GOOGLE_KEY = Path.home() / ".config/tunerite-recon/google-sa.json"   # recon-drive robot (Julio OK'd reuse 2026-10-10)
 SLACK_WEBHOOK_FILE = Path.home() / ".config/tunerite-accrual/slack-webhook"
+SLACK_BOT_TOKEN_FILE = Path.home() / ".config/tunerite-accrual/slack-bot-token"   # "Tune Rite Server" bot
+SLACK_CHANNEL = "C0C950LFY9E"   # #parts-accrual
 
 MONDAY_TOKEN_FILE = Path.home() / ".config/tunerite-accrual/monday-token"
 MONDAY_FRANYESKA = 78001477   # Franyeska's monday.com user id

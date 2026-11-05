@@ -290,17 +290,28 @@ def apply(sheet, layout, result):
     rep = sheet.batch([{"duplicateSheet": {"sourceSheetId": prev_id, "newSheetName": result["new_tab"],
                                            "insertSheetIndex": order.index(result["prev_tab"]) + 1}}])
     sid = rep["replies"][0]["duplicateSheet"]["properties"]["sheetId"]
+    title = None
+    if layout["title"]:
+        tr, tc, text = layout["title"]
+        title = (tr, tc, text.replace(result["prev_tab"].split()[0], result["new_tab"].split()[0]))
+    result["total_shown"] = write_rows(sheet, sid, result["new_tab"], layout, result["rows"], title)
+    result["sheet_url"] = f"https://docs.google.com/spreadsheets/d/{sheet.id}/edit#gid={sid}"
+    return result
 
+
+def write_rows(sheet, sid, tab, layout, rows, title=None):
+    """Rewrite a tab's RO table (whose current shape is `layout`) with `rows`: resizes the block,
+    writes RO / description / amount / note, rebuilds the Balance formulas and the total row(s).
+    Returns the total as the sheet shows it."""
     hr, cr = layout["header_row"], layout["ro_col"]
-    r0, old_n, rows = hr + 1, len(layout["rows"]), result["rows"]
+    r0, old_n = hr + 1, len(layout["rows"])
     new_n = max(len(rows), 1)
     amt, bal = col_letter(cr + 2), col_letter(cr + 3)
     reqs = []
-    if layout["title"]:
-        tr, tc, text = layout["title"]
-        prev_m, new_m = result["prev_tab"].split()[0], result["new_tab"].split()[0]
+    if title:
+        tr, tc, text = title
         reqs.append({"updateCells": {"start": {"sheetId": sid, "rowIndex": tr, "columnIndex": tc},
-                                     "rows": [{"values": [{"userEnteredValue": {"stringValue": text.replace(prev_m, new_m)}}]}],
+                                     "rows": [{"values": [{"userEnteredValue": {"stringValue": text}}]}],
                                      "fields": "userEnteredValue"}})
     if new_n > old_n:
         reqs.append({"insertDimension": {"range": {"sheetId": sid, "dimension": "ROWS", "startIndex": r0 + old_n,
@@ -314,7 +325,7 @@ def apply(sheet, layout, result):
         a = row["amount"]
         a_val = {"formulaValue": a} if isinstance(a, str) and a.startswith("=") else {"numberValue": float(a)}
         b = f"={amt}{n}" if i == 0 else f"={bal}{n - 1}+{amt}{n}"
-        note = {"userEnteredValue": {"stringValue": row["note"]}} if row["note"] else {}
+        note = {"userEnteredValue": {"stringValue": row["note"]}} if row["note"] else {}   # {} clears an old note
         data.append({"values": [{"userEnteredValue": {"numberValue": row["ro"]}},
                                 {"userEnteredValue": {"stringValue": str(row["desc"])}},
                                 {"userEnteredValue": a_val},
@@ -329,10 +340,8 @@ def apply(sheet, layout, result):
                                      "fields": "userEnteredValue"}})
     sheet.batch(reqs)
     last = r0 + new_n + layout["trailing"]
-    shown = sheet.values(result["new_tab"], f"{bal}{last}:{bal}{last}")
-    result["total_shown"] = shown[0][0].strip() if shown and shown[0] else None
-    result["sheet_url"] = f"https://docs.google.com/spreadsheets/d/{sheet.id}/edit#gid={sid}"
-    return result
+    shown = sheet.values(tab, f"{bal}{last}:{bal}{last}")
+    return shown[0][0].strip() if shown and shown[0] else None
 
 
 def save(result):
