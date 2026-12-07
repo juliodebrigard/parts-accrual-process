@@ -19,7 +19,7 @@ ITEM_NAME = "Enter parts adjustments JEs"
 
 def _gql(query, variables=None):
     r = requests.post(API, json={"query": query, "variables": variables or {}}, timeout=60,
-                      headers={"API-Version": "2024-10", "Authorization": MONDAY_TOKEN_FILE.read_text().strip()})
+                      headers={"API-Version": "2026-04", "Authorization": MONDAY_TOKEN_FILE.read_text().strip()})
     r.raise_for_status()
     out = r.json()
     if out.get("errors"):

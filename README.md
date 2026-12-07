@@ -18,7 +18,7 @@ folder works out that amount for **Boca** and **Davie** and writes it into the A
 |---|---|---|
 | `com.tunerite.parts-accrual-snapshot` | every night 23:50, acts only on the last day of the month | Saves every open RO of both shops (`snapshots/YYYY-MM/`), checks the Tekmetric sign-in, posts to #parts-accrual (asks Julio to sign in if it expired) |
 | `com.tunerite.parts-accrual-monthly` | every hour 8:00-18:00, acts only on the 5th-10th | Runs `accrual.py` for each shop not done yet for last month, writes the new tab, posts the report and questions to #parts-accrual. Retries hourly if something blocks it (Slack alerts at most once a day) |
-| `com.tunerite.parts-accrual-answers` | every 15 minutes | While a report has open questions: reads Julio's/Franyeska's replies in #parts-accrual (`1. yes`, `2. no, November`), applies the yes answers to the tab, replies in the thread with what changed and the new total, asks again on unclear answers, and when nothing is left open marks the chart final and posts the monday hand-off |
+| `com.tunerite.parts-accrual-answers` | every 15 minutes | While a report has open questions: reads Julio's/Franyeska's replies in #parts-accrual. Numbered answers (`1. yes`, `2. no, November`) are read directly; plain text (`#53355: paid in november`, `remove 53556 from the chart`, `the sublet on 47492 was paid in december`, `done?`) is read by Claude (`understand.py`, headless, no tools) and every proposed change is checked against the questions and the tab first. Contradictions and anything unclear are asked back in the thread. It applies the answers to the tab, replies in the thread with what changed and the new total, asks again on unclear answers, and when nothing is left open marks the chart final and posts the monday hand-off |
 | `com.tunerite.parts-accrual-keepalive` | every 6 hours | Opens Tekmetric in the background to keep the saved sign-in in use; logs the result to `logs/session.log`; tells Julio in Slack the first time it finds the sign-in expired |
 
 Job files: `launchd/`, installed in `~/Library/LaunchAgents/`. Logs: `logs/`. Reports: `runs/YYYY-MM-<shop>.json` (a report there means that shop is done for that month).
@@ -60,6 +60,7 @@ Balance formulas are rewritten for the whole table each time.
 - **Sheets:** written as the `recon-drive@tunerite-hq.iam.gserviceaccount.com` robot. It's an Editor on both AJE files and reuses the Parts Recon key `~/.config/tunerite-recon/google-sa.json` (Julio OK'd, 2026-10-10).
 - **Slack:** the "Tune Rite Server" bot (token in `~/.config/tunerite-accrual/slack-bot-token`; scopes groups:history, chat:write, users:read; member of #parts-accrual) posts the reports and reads the replies. The incoming webhook (`slack-webhook`) is the fallback.
 - **monday.com:** Julio's personal API token (account tuneriteauto) in `~/.config/tunerite-accrual/monday-token`.
+- **Claude (for plain-text answers):** a long-lived token from `claude setup-token` in `~/.config/tunerite-accrual/claude-token` (chmod 600). launchd jobs can't use the keychain sign-in. Without it, plain-text answers fail and the bot asks for numbered answers after 3 tries.
 
 ## Running it by hand
 
