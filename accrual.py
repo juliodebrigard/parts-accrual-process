@@ -16,6 +16,7 @@ NOT written to the tab; it goes to the report's questions instead.
 """
 import argparse
 import json
+import re
 from datetime import datetime
 
 import tekmetric_db
@@ -25,6 +26,8 @@ from tekmetric_web import TekmetricWeb
 from vendors import vendor_type
 
 RIDE_SUBLETS = ("lyft", "uber")   # sublets that are customer rides, never accrued
+# Car washes are left off unless the RO has something else on the chart this month (Julio, 2026-12-07)
+CAR_WASH = re.compile(r"\b(car ?wash\w*|wash)\b", re.I)
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
           "September", "October", "November", "December"]
@@ -167,6 +170,18 @@ def ro_sublets(ro, dater, end):
     return out
 
 
+def is_car_wash(item):
+    return item.get("type") == "sublet" and bool(CAR_WASH.search(f"{item.get('vendor', '')} {item.get('part', '')}"))
+
+
+def drop_lone_car_wash(items, on_chart=False):
+    """Car wash sublets count only when the RO already has a row on the chart, or has other parts
+    or sublets going to the chart this month. Otherwise they're left off."""
+    if on_chart or any(not is_car_wash(i) and i["amount"] > 0 for i in items):
+        return items
+    return [i for i in items if not is_car_wash(i)]
+
+
 def ro_live_cost(ro):
     """Parts + sublet cost currently on the RO (API sync), to spot ROs that have nothing left."""
     total = 0
@@ -243,7 +258,7 @@ def plan(shop_key, year, month, log=print, allow_existing=False):
             result["removed"].append({"ro": row["ro"], "desc": row["desc"],
                                       "why": f"posted {ro['posted'].strftime('%m/%d/%y')}"})
             continue
-        auto, ask = split(activity.get(row["ro"], []) + ro_sublets(ro, dater, end))
+        auto, ask = split(drop_lone_car_wash(activity.get(row["ro"], []) + ro_sublets(ro, dater, end), on_chart=True))
         already = amount_terms(row["amount"])   # typed into the amount by hand already
         auto = [a for a in auto if not (a["amount"] > 0 and round(a["amount"], 2) in already)]
         ask = [a for a in ask if not (a["amount"] > 0 and round(a["amount"], 2) in already)]
@@ -266,7 +281,7 @@ def plan(shop_key, year, month, log=print, allow_existing=False):
         ro = by_number[n]
         if not open_at_month_end(ro) or (ro["posted"] and ro["posted"] > now):
             continue
-        auto, ask = split(activity.get(n, []) + ro_sublets(ro, dater, end))
+        auto, ask = split(drop_lone_car_wash(activity.get(n, []) + ro_sublets(ro, dater, end)))
         add = round(sum(a["amount"] for a in auto), 2)
         if add + sum(a["amount"] for a in ask) < MIN_RO_AMOUNT:
             continue   # under $10 in total: not worth accruing or asking about

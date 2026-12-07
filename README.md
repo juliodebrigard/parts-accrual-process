@@ -10,7 +10,7 @@ folder works out that amount for **Boca** and **Davie** and writes it into the A
 - QBO entry steps: Drive doc "Parts accrual JE"
 - Dating rule for Franyesca: Claude Doc [Parts Purchases: How to Date Them in QBO](https://claude.ai/code/artifact/72ae0f32-daf5-47c6-9df8-89c676f8d1fb)
 - Notifications: Slack **#parts-accrual** (private: Julio + Franyeska)
-- Hand-off to Franyesca: the update "Chart is ready for JE @Franyeska Reyes" on the **Enter parts adjustments JEs** item in the current month's group of each shop's monday.com accounting board (Tune Rite North board 9563055882, Davie board 9570355047)
+- Hand-off to Franyesca: the update "Chart is ready for JE @Franyeska Reyes" on the **Enter parts adjustments JEs** item in the current month's group (the month the run happens, not the month being closed; Julio, 2026-12-07) of each shop's monday.com accounting board (Tune Rite North board 9563055882, Davie board 9570355047)
 
 ## What runs on its own (Mac mini, launchd)
 
@@ -42,7 +42,7 @@ Balance formulas are rewritten for the whole table each time.
 - **The date that counts is the date QBO booked the cost.**
   - **Credit-account vendors** are booked by invoice date, so the Tekmetric **order date** is used. List in `vendors.py`: Advance, AutoZone, WorldPac, IMC-Parts Authority, NAPA, 1800 Radiator, The Parts House (TPH), US Autoforce, Mighty Auto Parts, O'Reilly, plus **Northside for Davie only**. Boca buys from Northside as a one-off; never mix the shops. Add new account vendors to `vendors.py` and the Claude Doc.
   - **Every other vendor is one-off**, booked by payment date. The tool never adds these on its own; they go to the questions, and Franyesca or Julio confirms whether each was paid in the closing month.
-- **Sublets** count like account-vendor purchases (added automatically) but are listed in the Slack report for Franyesca to check, because Tekmetric has no bill date for them. Dated by the month-end snapshots (on this month's, not on last month's); until two snapshots exist, by approval date. **Lyft/Uber rides are left out.**
+- **Sublets** count like account-vendor purchases (added automatically) but are listed in the Slack report for Franyesca to check, because Tekmetric has no bill date for them. Dated by the month-end snapshots (on this month's, not on last month's); until two snapshots exist, by approval date. **Lyft/Uber rides are left out.** **Car washes** (any sublet with "wash"/"carwash" in its name or vendor) are left out too, unless the RO already has a row on the chart or has other parts or sublets going to the chart that month (Julio, 2026-12-07).
 - **"In house" parts** (shop stock) count, dated by their order date.
 - **Returns are ignored.** Marking a part "returned" in Tekmetric is a human action and doesn't mean the credit came back; credits wash out in QBO when the money is actually received.
 - **Quotes don't count.** A part whose status is QUOTED (a PartsTech quote, often on a declined job) was never bought.
